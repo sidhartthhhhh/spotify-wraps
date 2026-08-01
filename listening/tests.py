@@ -1,7 +1,12 @@
 from datetime import timedelta
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -73,3 +78,20 @@ class DataTests(TestCase):
 
         with patch("listening.services.SpotifyAPIService.get_recently_played", return_value={"items": [{"track": None}], "cursors": None, "next": None}):
             self.assertEqual(sync_recent(self.account), 0)
+
+    def test_extended_history_import_is_idempotent(self):
+        rows = [{
+            "ts": "2020-01-02T03:04:05Z", "ms_played": 123000,
+            "master_metadata_track_name": "Old Song",
+            "master_metadata_album_artist_name": "Old Artist",
+            "master_metadata_album_album_name": "Old Album",
+            "spotify_track_uri": "spotify:track:old-track",
+        }]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "history.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("Spotify Extended Streaming History/Streaming_History_Audio_2020.json", json.dumps(rows))
+            call_command("import_spotify_history", path, account_id=self.account.pk)
+            call_command("import_spotify_history", path, account_id=self.account.pk)
+        play = ListeningHistory.objects.get(track__spotify_track_id="old-track")
+        self.assertEqual(play.ms_played, 123000)

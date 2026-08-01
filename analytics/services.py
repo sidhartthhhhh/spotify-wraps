@@ -2,6 +2,7 @@ from collections import Counter
 from datetime import date, timedelta
 
 from django.db.models import Count, Sum
+from django.db.models.functions import Coalesce
 from django.db.models.functions import ExtractHour, ExtractMonth, ExtractWeekDay, TruncDate, TruncMonth
 from django.utils import timezone
 
@@ -51,7 +52,7 @@ def summary(account, start=None, end=None):
         longest, previous = max(longest, current), value
     data = {
         "total_events": total,
-        "estimated_minutes": round((qs.aggregate(ms=Sum("track__duration_ms"))["ms"] or 0) / 60000),
+        "estimated_minutes": round((qs.aggregate(ms=Sum(Coalesce("ms_played", "track__duration_ms")))["ms"] or 0) / 60000),
         "unique_tracks": qs.values("track").distinct().count(),
         "unique_artists": qs.values("track__artists").distinct().count(),
         "most_played_track": top_track,

@@ -131,6 +131,10 @@ python manage.py sync_saved_tracks
 Every command supports `--account-id ID`. Without it, connected accounts are
 processed independently, so one failed account does not ruin the whole run.
 
+On my Mac, `ops/spotify-sync.cron` collects recent plays every 20 minutes and
+refreshes everything once daily. It only runs while the Mac is awake; a hosted
+scheduler is the next step if I need uninterrupted collection.
+
 ## API, because obviously
 
 ```text

@@ -49,6 +49,7 @@ class ListeningHistory(models.Model):
     spotify_account = models.ForeignKey(SpotifyAccount, on_delete=models.CASCADE, related_name="listening_history")
     track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="plays")
     played_at = models.DateTimeField()
+    ms_played = models.PositiveIntegerField(null=True, blank=True)
     context_type = models.CharField(max_length=64, blank=True)
     context_uri = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
