@@ -1,14 +1,21 @@
 from collections import Counter
 from datetime import date, timedelta
+from hashlib import sha1
 from time import time_ns
 
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
 from django.db.models.functions import ExtractHour, ExtractMonth, ExtractWeekDay, TruncDate, TruncMonth
 from django.utils import timezone
 
 from listening.models import ListeningHistory
+
+
+def cache_key(value):
+    database = sha1(str(connection.settings_dict["NAME"]).encode()).hexdigest()[:12]
+    return f"{database}:{value}"
 
 
 def history_for(account, start=None, end=None):
@@ -35,12 +42,12 @@ def listening_personality(summary):
 
 
 def invalidate_analytics(account_id):
-    cache.set(f"analytics-version:{account_id}", time_ns(), timeout=None)
+    cache.set(cache_key(f"analytics-version:{account_id}"), time_ns(), timeout=None)
 
 
 def summary(account, start=None, end=None):
-    version = cache.get_or_set(f"analytics-version:{account.pk}", 1, timeout=None)
-    key = f"analytics-summary:{account.pk}:{version}:{start or 'all'}:{end or 'all'}"
+    version = cache.get_or_set(cache_key(f"analytics-version:{account.pk}"), 1, timeout=None)
+    key = cache_key(f"analytics-summary:{account.pk}:{version}:{start or 'all'}:{end or 'all'}")
     return cache.get_or_set(key, lambda: calculate_summary(account, start, end), timeout=3600)
 
 
