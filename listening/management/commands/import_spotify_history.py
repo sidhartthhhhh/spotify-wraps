@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from listening.models import Album, Artist, ListeningHistory, Track
 from spotify_auth.models import SpotifyAccount
+from analytics.services import invalidate_analytics
 
 
 def export_id(prefix, value):
@@ -80,4 +81,6 @@ class Command(BaseCommand):
                 self.stdout.write(f"Read {name}")
         ListeningHistory.objects.bulk_create(plays, ignore_conflicts=True)
         created = ListeningHistory.objects.filter(spotify_account=account).count() - before
+        if created:
+            invalidate_analytics(account.pk)
         self.stdout.write(self.style.SUCCESS(f"Imported {created} new playback events for {account}"))

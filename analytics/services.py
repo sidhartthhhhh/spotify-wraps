@@ -1,6 +1,8 @@
 from collections import Counter
 from datetime import date, timedelta
+from time import time_ns
 
+from django.core.cache import cache
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
 from django.db.models.functions import ExtractHour, ExtractMonth, ExtractWeekDay, TruncDate, TruncMonth
@@ -32,7 +34,17 @@ def listening_personality(summary):
     return "Loyal Fan"
 
 
+def invalidate_analytics(account_id):
+    cache.set(f"analytics-version:{account_id}", time_ns(), timeout=None)
+
+
 def summary(account, start=None, end=None):
+    version = cache.get_or_set(f"analytics-version:{account.pk}", 1, timeout=None)
+    key = f"analytics-summary:{account.pk}:{version}:{start or 'all'}:{end or 'all'}"
+    return cache.get_or_set(key, lambda: calculate_summary(account, start, end), timeout=3600)
+
+
+def calculate_summary(account, start=None, end=None):
     qs = history_for(account, start, end)
     total = qs.count()
     top_track = qs.values("track__name", "track__album__image_url").annotate(count=Count("id")).order_by("-count").first()

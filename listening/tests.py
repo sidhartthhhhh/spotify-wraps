@@ -7,6 +7,7 @@ from zipfile import ZipFile
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.core.management import call_command
+from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -29,6 +30,7 @@ def spotify_track(track_id="track-1"):
 
 class DataTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.user = get_user_model().objects.create_user("one")
         self.account = SpotifyAccount.objects.create(
             user=self.user, spotify_user_id="one", access_token="x",
@@ -55,6 +57,18 @@ class DataTests(TestCase):
         data = summary(self.account)
         self.assertEqual(data["estimated_minutes"], 3)
         self.assertEqual(data["most_played_track"]["track__name"], "A Track")
+
+    def test_analytics_summary_is_cached_and_invalidated(self):
+        from analytics.services import invalidate_analytics
+        from unittest.mock import patch
+
+        with patch("analytics.services.calculate_summary", wraps=__import__("analytics.services", fromlist=["calculate_summary"]).calculate_summary) as calculate:
+            summary(self.account)
+            summary(self.account)
+            self.assertEqual(calculate.call_count, 1)
+            invalidate_analytics(self.account.pk)
+            summary(self.account)
+            self.assertEqual(calculate.call_count, 2)
 
     def test_api_requires_auth_and_isolates_users(self):
         other = get_user_model().objects.create_user("other")

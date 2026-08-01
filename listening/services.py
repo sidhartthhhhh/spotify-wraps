@@ -3,6 +3,7 @@ from django.utils.dateparse import parse_datetime
 
 from .models import Album, Artist, ListeningHistory, Playlist, SavedTrack, TimeRange, Track, UserTopArtist, UserTopTrack
 from spotify_auth.services import SpotifyAPIService
+from analytics.services import invalidate_analytics
 
 
 def image_url(data):
@@ -96,6 +97,8 @@ def sync_recent(account):
         pages += 1
         if not data.get("next") or not before:
             break
+    if created:
+        transaction.on_commit(lambda: invalidate_analytics(account.pk))
     return created
 
 
