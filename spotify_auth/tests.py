@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -53,6 +54,16 @@ class SpotifyServiceTests(TestCase):
             user=user, spotify_user_id="service", access_token="old", refresh_token="refresh",
             token_expiry=timezone.now() + timedelta(hours=1),
         )
+
+    def test_tokens_are_encrypted_in_database(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT access_token, refresh_token FROM spotify_auth_spotifyaccount WHERE id = %s", [self.account.pk])
+            access_token, refresh_token = cursor.fetchone()
+        self.assertNotEqual(access_token, "old")
+        self.assertNotEqual(refresh_token, "refresh")
+        self.account.refresh_from_db()
+        self.assertEqual(self.account.access_token, "old")
+        self.assertEqual(self.account.refresh_token, "refresh")
 
     @patch("spotify_auth.services.requests.post")
     def test_refresh_updates_expired_token(self, post):

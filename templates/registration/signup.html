@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Create account · SoundScope{% endblock %}
+{% block content %}<main class="container py-5"><div class="auth-card panel mx-auto">
+  <p class="eyebrow">START LISTENING</p><h1>Create my account</h1>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary w-100">Create account</button></form>
+  <p class="muted mt-3 mb-0">Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+</div></main>{% endblock %}

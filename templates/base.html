@@ -19,7 +19,8 @@
       {% else %}
         <a class="btn btn-sm btn-outline-light" href="/spotify/login/">Connect my Spotify</a>
       {% endif %}
-    {% else %}<a class="btn btn-sm btn-light" href="/admin/login/?next=/">Sign in</a>{% endif %}
+      <form class="d-inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-link text-light text-decoration-none">Sign out</button></form>
+    {% else %}<a class="btn btn-sm btn-outline-light" href="{% url 'login' %}">Sign in</a> <a class="btn btn-sm btn-light" href="{% url 'signup' %}">Create account</a>{% endif %}
   </div>
 </div></nav>
 {% if messages %}<div class="container mt-3">{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}

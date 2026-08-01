@@ -12,7 +12,7 @@
         I haven't configured Spotify yet. I need to add <code>SPOTIFY_CLIENT_ID</code>
         and <code>SPOTIFY_CLIENT_SECRET</code> to <code>.env</code>, then restart the server.
       </div>{% endif %}
-    {% else %}<a class="btn btn-primary btn-lg" href="/admin/login/?next=/">Sign in to begin</a>{% endif %}
+    {% else %}<a class="btn btn-primary btn-lg" href="{% url 'signup' %}">Create my account</a>{% endif %}
   </div>
 </main>
 {% endblock %}

@@ -81,7 +81,6 @@ Then:
 
 ```bash
 python manage.py migrate
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
@@ -102,9 +101,10 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000).
    SPOTIFY_CLIENT_ID=...
    SPOTIFY_CLIENT_SECRET=...
    SPOTIFY_REDIRECT_URI=http://127.0.0.1:8000/spotify/callback/
+   TOKEN_ENCRYPTION_KEY=an-independent-long-random-secret
    ```
 
-4. Sign in to Django and hit **Connect my Spotify**.
+4. Create a SoundScope account, sign in, and hit **Connect my Spotify**.
 
 The app requests only the scopes needed for profile, library, top-item,
 recent-play, and playlist reads.
@@ -192,8 +192,8 @@ Before putting this on the public internet I would:
 
 - set `DEBUG=False`, a long random `SECRET_KEY`, and explicit `ALLOWED_HOSTS`
 - enforce HTTPS and secure cookies
-- store secrets outside the repository
-- encrypt database storage and backups because OAuth tokens are sensitive
+- store secrets outside the repository; Spotify OAuth tokens are encrypted at rest
+- keep `TOKEN_ENCRYPTION_KEY` stable—changing it makes stored tokens unreadable
 - serve static files through a reverse proxy or CDN
 - run Gunicorn behind a load balancer
 - schedule recent-play syncs frequently enough to avoid gaps
