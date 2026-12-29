@@ -16,6 +16,20 @@ choices, and yearly recap — all in one private dashboard.
 
 ---
 
+![SoundScope: a Spotify dashboard built with Django](docs/images/cover.jpg)
+
+## A quick look
+
+| Dashboard | Top tracks and artists |
+| --- | --- |
+| ![Listening totals, monthly trend and listening type](docs/images/dashboard.jpg) | ![Top tracks, top artists and time-of-day chart](docs/images/top-tracks-and-artists.jpg) |
+
+**Yearly story**
+
+![Yearly story page showing the top artist](docs/images/yearly-story.jpg)
+
+These screenshots use made-up artists, tracks and listening data.
+
 ## The vibe
 
 Spotify shows me what I played. SoundScope shows me **how I listen**.
