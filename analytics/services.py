@@ -54,7 +54,7 @@ def summary(account, start=None, end=None):
 def calculate_summary(account, start=None, end=None):
     qs = history_for(account, start, end)
     total = qs.count()
-    top_track = qs.values("track__name", "track__album__image_url").annotate(count=Count("id")).order_by("-count").first()
+    top_track = qs.values("track__spotify_track_id", "track__name", "track__album__image_url").annotate(count=Count("id")).order_by("-count").first()
     top_artist = qs.values("track__artists__name", "track__artists__image_url").annotate(count=Count("id")).order_by("-count").first()
     day = qs.annotate(day=TruncDate("played_at")).values("day").annotate(count=Count("id")).order_by("-count").first()
     hour = qs.annotate(hour=ExtractHour("played_at")).values("hour").annotate(count=Count("id")).order_by("-count").first()
@@ -84,7 +84,7 @@ def calculate_summary(account, start=None, end=None):
         "weekday": weekdays,
         "hourly": hours,
         "top_albums": list(qs.values("track__album__name").annotate(count=Count("id")).order_by("-count")[:5]),
-        "top_tracks": list(qs.values("track__name").annotate(count=Count("id")).order_by("-count")[:5]),
+        "top_tracks": list(qs.values("track__spotify_track_id", "track__name").annotate(count=Count("id")).order_by("-count")[:5]),
         "top_artists": list(qs.values("track__artists__name").annotate(count=Count("id")).order_by("-count")[:5]),
         "longest_streak": longest,
     }

@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .models import SpotifyAccount
 from .services import SpotifyAPIError, SpotifyAPIService
@@ -57,6 +58,9 @@ def spotify_callback(request):
     except (SpotifyAPIError, requests.RequestException, KeyError):
         messages.error(request, "Could not connect Spotify. Please try again.")
         return redirect("home")
+    if SpotifyAccount.objects.filter(spotify_user_id=profile["id"]).exclude(user=request.user).exists():
+        messages.error(request, "That Spotify account is already connected to another SoundScope account.")
+        return redirect("home")
     SpotifyAccount.objects.update_or_create(
         user=request.user,
         defaults={
@@ -74,6 +78,7 @@ def spotify_callback(request):
 
 
 @login_required
+@require_POST
 def spotify_logout(request):
     SpotifyAccount.objects.filter(user=request.user).delete()
     return redirect("home")

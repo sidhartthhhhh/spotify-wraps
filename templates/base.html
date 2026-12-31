@@ -15,7 +15,7 @@
     {% if user.is_authenticated %}
       <a class="btn btn-sm btn-outline-light" href="/dashboard/">My dashboard</a>
       {% if user.spotify_account %}
-        <a class="btn btn-sm btn-outline-light" href="/spotify/logout/">Disconnect Spotify</a>
+        <form class="d-inline" method="post" action="{% url 'spotify-logout' %}" onsubmit="return confirm('Disconnect Spotify? This permanently deletes my synced and imported listening history.')">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Disconnect Spotify</button></form>
       {% else %}
         <a class="btn btn-sm btn-outline-light" href="/spotify/login/">Connect my Spotify</a>
       {% endif %}

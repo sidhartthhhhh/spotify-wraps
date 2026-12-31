@@ -142,7 +142,7 @@ def sync_playlists(account):
                 defaults={
                     "owner_spotify_id": item.get("owner", {}).get("id", ""),
                     "name": item["name"],
-                    "description": item.get("description", ""),
+                    "description": item.get("description") or "",
                     "public": item.get("public"),
                     "collaborative": item.get("collaborative", False),
                     "total_tracks": item.get("tracks", {}).get("total", 0),
@@ -160,18 +160,27 @@ def sync_playlists(account):
 @transaction.atomic
 def sync_saved_tracks(account):
     service, offset, count = SpotifyAPIService(account), 0, 0
+    seen = set()
     while True:
         data = service.get_saved_tracks(offset=offset)
         for item in data.get("items", []):
+            if not item.get("track"):
+                continue
+            track = upsert_track(item["track"])
+            seen.add(track.pk)
             SavedTrack.objects.update_or_create(
                 spotify_account=account,
-                track=upsert_track(item["track"]),
+                track=track,
                 defaults={"added_at": parse_datetime(item["added_at"])},
             )
             count += 1
         if not data.get("next"):
             break
         offset += len(data.get("items", []))
+    # Only reached once every page has loaded, so a failed sync never removes anything.
+    saved = SavedTrack.objects.filter(spotify_account=account)
+    stale = [pk for pk, track_id in saved.values_list("pk", "track_id") if track_id not in seen]
+    saved.filter(pk__in=stale).delete()
     return count
 
 

@@ -46,6 +46,29 @@ class OAuthTests(TestCase):
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(self.user.spotify_account.spotify_user_id, "sid")
 
+    @patch("spotify_auth.views.requests.get")
+    @patch("spotify_auth.views.SpotifyAPIService.exchange_code")
+    def test_callback_refuses_account_linked_to_another_user(self, exchange, get):
+        owner = get_user_model().objects.create_user("owner")
+        SpotifyAccount.objects.create(user=owner, spotify_user_id="sid", access_token="x", token_expiry=timezone.now())
+        exchange.return_value = {"access_token": "access"}
+        get.return_value = Mock(status_code=200, json=lambda: {"id": "sid"})
+        session = self.client.session
+        session["spotify_oauth_state"] = "valid"
+        session.save()
+        response = self.client.get(reverse("spotify-callback"), {"state": "valid", "code": "code"}, follow=True)
+        self.assertRedirects(response, reverse("home"))
+        self.assertContains(response, "already connected to another")
+        self.assertEqual(SpotifyAccount.objects.get().user, owner)
+
+    def test_disconnect_requires_post(self):
+        SpotifyAccount.objects.create(user=self.user, spotify_user_id="sid", access_token="x", token_expiry=timezone.now())
+        self.assertEqual(self.client.get(reverse("spotify-logout")).status_code, 405)
+        self.assertTrue(SpotifyAccount.objects.exists())
+        self.assertContains(self.client.get(reverse("home")), f'method="post" action="{reverse("spotify-logout")}"')
+        self.assertRedirects(self.client.post(reverse("spotify-logout")), reverse("home"))
+        self.assertFalse(SpotifyAccount.objects.exists())
+
 
 class SpotifyServiceTests(TestCase):
     def setUp(self):
